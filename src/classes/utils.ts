@@ -155,6 +155,10 @@ export function createMetadataJsonUrl(params: MetadataUrlCreationParams): string
  */
 function inflateDataSet(byteArray: Uint8Array, position: number): Uint8Array {
   const inflated = inflateRaw(byteArray.subarray(position));
+  // pako returns undefined, rather than throwing, for a stream cut short.
+  if (!inflated) {
+    throw new CustomError('Deflated data set ends before its deflate stream does');
+  }
   const fullByteArray = new Uint8Array(position + inflated.length);
   fullByteArray.set(byteArray.subarray(0, position));
   fullByteArray.set(inflated, position);
