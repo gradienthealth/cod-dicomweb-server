@@ -1,3 +1,6 @@
+import { parseDicom } from 'dicom-parser';
+import { inflateRaw } from 'pako';
+
 import constants, { Enums } from '../constants';
 import type { JsonMetadata, MetadataUrlCreationParams, ParsedWadoRsUrlDetails } from '../types';
 import { CustomError } from './customClasses';
@@ -142,4 +145,36 @@ export function createMetadataJsonUrl(params: MetadataUrlCreationParams): string
   }
 
   return `${domain}/${bucketName}/${bucketPrefix}/studies/${studyInstanceUID}/series/${seriesInstanceUID}/metadata.json`;
+}
+
+/**
+ * Inflates the data set of a Deflated Explicit VR Little Endian file for
+ * dicom-parser, keeping the file meta group ahead of it. pako, unlike the
+ * browser's DecompressionStream, ignores the pad byte some writers leave after
+ * the deflated stream.
+ */
+function inflateDataSet(byteArray: Uint8Array, position: number): Uint8Array {
+  const inflated = inflateRaw(byteArray.subarray(position));
+  const fullByteArray = new Uint8Array(position + inflated.length);
+  fullByteArray.set(byteArray.subarray(0, position));
+  fullByteArray.set(inflated, position);
+  return fullByteArray;
+}
+
+/**
+ * Returns the bytes of the first pixel data frame in a single-frame DICOM file.
+ * The offsets dicom-parser reports point into the inflated bytes when the file
+ * is deflated, so the slice is taken from the parsed byte array.
+ */
+export function getPixelDataFromFile(arraybuffer: ArrayBuffer): ArrayBuffer {
+  const dataSet = parseDicom(new Uint8Array(arraybuffer), { inflater: inflateDataSet });
+
+  const pixelDataElement = dataSet.elements.x7fe00010;
+  let { dataOffset, length } = pixelDataElement;
+  if (pixelDataElement.hadUndefinedLength && pixelDataElement.fragments) {
+    ({ position: dataOffset, length } = pixelDataElement.fragments[0]);
+  }
+
+  const { byteArray } = dataSet;
+  return byteArray.buffer.slice(byteArray.byteOffset + dataOffset, byteArray.byteOffset + dataOffset + length);
 }
