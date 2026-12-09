@@ -2,7 +2,7 @@ import { parseDicom } from 'dicom-parser';
 
 import FileManager from '../fileManager';
 import MetadataManager from '../metadataManager';
-import { getFrameDetailsFromMetadata, parseWadorsURL } from './utils';
+import { getFrameDetailsFromMetadata, getPixelDataFromFile, parseWadorsURL } from './utils';
 import { register } from '../dataRetrieval/register';
 import constants, { Enums } from '../constants';
 import type {
@@ -148,15 +148,7 @@ class CodDicomWebServer {
               if (isMultiframe) {
                 return arraybuffer;
               } else {
-                const dataSet = parseDicom(new Uint8Array(arraybuffer));
-
-                const pixelDataElement = dataSet.elements.x7fe00010;
-                let { dataOffset, length } = pixelDataElement;
-                if (pixelDataElement.hadUndefinedLength && pixelDataElement.fragments) {
-                  ({ position: dataOffset, length } = pixelDataElement.fragments[0]);
-                }
-
-                return arraybuffer.slice(dataOffset, dataOffset + length);
+                return getPixelDataFromFile(arraybuffer);
               }
             });
           }
