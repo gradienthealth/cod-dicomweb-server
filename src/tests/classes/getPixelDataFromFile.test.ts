@@ -55,6 +55,11 @@ describe('getPixelDataFromFile', () => {
     expect(new Uint8Array(result)).toEqual(pixels);
   });
 
+  it('throws a clear error for a file with no pixel data', () => {
+    const noPixels = explicitElement(0x0028, 0x0100, 'US', new Uint8Array([1, 0]));
+    expect(() => getPixelDataFromFile(part10File('1.2.840.10008.1.2.1', noPixels))).toThrow('File has no Pixel Data element');
+  });
+
   it('inflates a Deflated Explicit VR Little Endian file before reading its pixel data', () => {
     // Writers pad the deflated stream to an even length with a trailing zero byte.
     const deflated = concat(new Uint8Array(deflateRawSync(dataSet)), new Uint8Array(1));

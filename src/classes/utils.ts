@@ -174,6 +174,9 @@ export function getPixelDataFromFile(arraybuffer: ArrayBuffer): ArrayBuffer {
   const dataSet = parseDicom(new Uint8Array(arraybuffer), { inflater: inflateDataSet });
 
   const pixelDataElement = dataSet.elements.x7fe00010;
+  if (!pixelDataElement) {
+    throw new CustomError('File has no Pixel Data element');
+  }
   let { dataOffset, length } = pixelDataElement;
   if (pixelDataElement.hadUndefinedLength && pixelDataElement.fragments) {
     ({ position: dataOffset, length } = pixelDataElement.fragments[0]);
