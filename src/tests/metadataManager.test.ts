@@ -25,6 +25,10 @@ const URL_RESPONSES = {
   }
 };
 
+// Compressed by cloud-optimized-dicom.
+const COMPRESSED_METADATA =
+  'KLUv/WBHAT0GAELJHR1Qy3SoqcMuJ0umK/QIPdgd6Q+t7S2lmFw6mZkTBlkG5fp2rfAIYqMwOAh4hnbvh4mz+k529RqdWv2sRqz+g5sBZ1kuK6omRqomqorMo/Ap4Rocjqyjzf/vn+3IoHReay6akhKDihLZjoyIbEpajcSaklB/+D+xIyDwAols7IoQqHEdOxbfV0R0ohJitoE1RgRhVgYfFwJzDtZybwiqgZKgoXjroRHmZGExa3LuIXHYfIDGEoD5kniBDSy8p2E8BMamQgE=';
+
 describe('getMetadata', () => {
   const params = {
     domain: '<domain>',
@@ -36,7 +40,11 @@ describe('getMetadata', () => {
   const headers = { Accept: 'application/json' };
   let metadataManager: MetadataManager;
 
-  global.fetch = jest.fn((url: string) => Promise.resolve(URL_RESPONSES[url])) as jest.Mock;
+  // The ZSTD decoder loads its WASM module from a data URL.
+  const realFetch = global.fetch;
+  global.fetch = jest.fn((url: string) =>
+    url.startsWith('data:') ? realFetch(url) : Promise.resolve(URL_RESPONSES[url])
+  ) as jest.Mock;
   const createMetadataJsonUrlMock = jest.spyOn(require('../classes/utils'), 'createMetadataJsonUrl');
   jest.spyOn(require('../fileAccessSystemUtils'), 'createMetadataFileName').mockImplementation((url) => url);
   jest.spyOn(require('../fileAccessSystemUtils'), 'readFile').mockReturnValue(undefined);
@@ -92,6 +100,19 @@ describe('getMetadata', () => {
     // @ts-ignore
     metadataManager.addDeidMetadata(expected, 'working_case');
     await expect(metadataManager.getMetadata(params, headers)).resolves.toEqual(expected);
+  });
+
+  it.each(['2.0', '3.0.0', '3.1.2'])('should decompress the metadata of a version %s instance', async (version) => {
+    const url = 'https://domain/studies/deidStudy/series/deidSeries/metadata.json';
+    const instance = { metadata: COMPRESSED_METADATA, version };
+
+    // @ts-ignore
+    await metadataManager.addDeidMetadata({ cod: { instances: { deidSop: instance } } }, url);
+
+    expect(instance.metadata).toMatchObject({
+      '00080050': { vr: 'SH', Value: ['y'.repeat(18)] },
+      DeidSopInstanceUID: { Value: ['deidSop'] }
+    });
   });
 
   it('should return metadata when the metadata is cached', async () => {
