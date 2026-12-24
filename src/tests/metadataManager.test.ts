@@ -25,7 +25,7 @@ const URL_RESPONSES = {
   }
 };
 
-// Compressed by cloud-optimized-dicom from a header whose AccessionNumber is 18 "y"s.
+// Compressed by cloud-optimized-dicom.
 const COMPRESSED_METADATA =
   'KLUv/WBHAT0GAELJHR1Qy3SoqcMuJ0umK/QIPdgd6Q+t7S2lmFw6mZkTBlkG5fp2rfAIYqMwOAh4hnbvh4mz+k529RqdWv2sRqz+g5sBZ1kuK6omRqomqorMo/Ap4Rocjqyjzf/vn+3IoHReay6akhKDihLZjoyIbEpajcSaklB/+D+xIyDwAols7IoQqHEdOxbfV0R0ohJitoE1RgRhVgYfFwJzDtZybwiqgZKgoXjroRHmZGExa3LuIXHYfIDGEoD5kniBDSy8p2E8BMamQgE=';
 
