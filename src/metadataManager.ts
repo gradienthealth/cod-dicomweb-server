@@ -1,7 +1,6 @@
 import { ZSTDDecoder } from 'zstddec';
 import { CustomError } from './classes/customClasses';
 import { createMetadataJsonUrl } from './classes/utils';
-import { medatata } from './constants';
 import { createMetadataFileName, getDirectoryHandle, readFile, writeFile } from './fileAccessSystemUtils';
 import type { InstanceMetadata, JsonMetadata, MetadataUrlCreationParams } from './types';
 
@@ -38,8 +37,8 @@ class MetadataManager {
     for (const sopUID in cod.instances) {
       const instance = cod.instances[sopUID];
 
-      // For V2, convert the metadata to InstanceMetadata format.
-      if (instance.version === medatata.METADATA_VERSION.V2 && typeof instance.metadata === 'string') {
+      // Every version except 1.0 stores the metadata as a compressed string.
+      if (typeof instance.metadata === 'string') {
         const parsedMetadata = await this.decodeDecompressAndParse(instance.metadata);
 
         if (!parsedMetadata) {
